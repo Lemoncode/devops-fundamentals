@@ -1,57 +1,36 @@
 # Working with Classes and Objects
 
-We've got our first base level of encapsulation going on now with subroutines. But like I said, you won't go for very long before you need the next level with all this stuff where we wrap our stuff up in classes. That example, We just looked at where we had to parallel lists of names. That was a prime thing to have wrapped up in a user class with two properties. That way, we don't have to worry about the arrays being different sizes or any other nonsense like that. Classes in Groovy are very similar to Java and C sharp. You declare class with the `class keyword` and declare instance properties pretty much exactly the same way. 
+We've achieved a first level of encapsulation using subroutines. However, you won't go very far before needing the next level of organization: grouping related data and behavior together inside **classes**.
 
-* Base level of encapsualtion
-* Wrap your code in classes
-* Parallel lists => object with two properties
-* Very similar to Java or C#
+In our previous example, we maintained two parallel arrays of first and last names. That is a prime candidate for a `User` class with two properties—eliminating the risk of arrays getting out of sync or having mismatched lengths.
+
+Classes in Groovy look very similar to Java and C#. You declare a class with the `class` keyword and define properties directly inside the class body:
+
+- Move beyond basic subroutine encapsulation
+- Group related data and behavior into classes
+- Replace fragile parallel arrays with an array of objects
+- Familiar syntax for Java and C# developers
 
 ```groovy
 class User {
-    // code and do stuff
+    // Properties and methods go here
 }
 
-User user = new User();
+User user = new User()
+
 ```
 
-# Demo: Working with Classes and Objects
+> **How Groovy Properties Work:** Unlike Java—where fields without an access modifier default to package-private—Groovy treats fields without a visibility modifier (such as `String firstName`) as **properties**. Groovy automatically generates a `private` backing field, `public` getter and setter methods, and a named-argument constructor (`new User(firstName: "Jaime", lastName: "Salas")`).
 
-Create the following file [04_working_with_classe_and_objects.groovy](playground/04_working_with_classes_and_objects.groovy)
+---
 
-> Note: We start from the previous demo code.
+## Demo: Working with Classes and Objects
+
+Create `playground/04_working_with_classes_and_objects.groovy`, starting from our previous demo code:
 
 ```groovy
 String getUserName(String firstName, String lastName) {
-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
-}
-
-assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working";
-
-void printCredentials(cred) {
-    println("UserName is ${cred}")
-}
-
-String[] firstNames = ["Ferra", "Dani", "Jordi", "Joan", "Martin"]
-String[] lastNames = ["Adria", "Garcia", "Cruz", "Roca", "Berasategi"]
-
-for (int i = 0; i < firstNames.size(); i++) {
-   printCredentials(
-       getUserName(firstNames[i], lastNames[i])
-   );
-}
-```
-
-```groovy
-/*diff*/
-class User {
-    String lastName;
-    String firstName;
-}
-/*diff*/
-
-String getUserName(String firstName, String lastName) {
-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
+    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
 }
 
 assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
@@ -66,95 +45,145 @@ String[] lastNames = ["Adria", "Garcia", "Cruz", "Roca", "Berasategi"]
 for (int i = 0; i < firstNames.size(); i++) {
     printCredentials(
         getUserName(firstNames[i], lastNames[i])
-    );
+    )
 }
+
 ```
 
-Let's executed to verify that's legal code.
+### 1. Define the `User` Class
+
+Add the `User` class with `firstName` and `lastName` properties at the top of the file:
+
+```diff
++class User {
++    String firstName
++    String lastName
++}
++
+ String getUserName(String firstName, String lastName) {
+     return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
+ }
+ 
+ assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
+ 
+ void printCredentials(cred) {
+     println("UserName is ${cred}")
+ }
+ 
+ String[] firstNames = ["Ferra", "Dani", "Jordi", "Joan", "Martin"]
+ String[] lastNames = ["Adria", "Garcia", "Cruz", "Roca", "Berasategi"]
+ 
+ for (int i = 0; i < firstNames.size(); i++) {
+     printCredentials(
+         getUserName(firstNames[i], lastNames[i])
+     )
+ }
+
+```
+
+Execute the script to verify that it compiles and runs:
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 04_working_with_classes_and_objects.groovy 
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 04_working_with_classes_and_objects.groovy
 UserName is fadria
 UserName is dgarcia
 UserName is jcruz
 UserName is jroca
 UserName is mberasategi
+
 ```
 
-Ok let's refactor our code
+### 2. Move Behavior into the Class
+
+Now encapsulate the username generation logic inside `User` (using standard `camelCase` method naming: `userName()`):
 
 ```diff
-class User {
-    String lastName;
-    String firstName;
+ class User {
+     String firstName
+     String lastName
 +
-+   public String UserName() {
-+       return getUserName(this.firstName, this.lastName);
-+   }
-+
-+    private String getUserName(String firstName, String lastName) {
-+        return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
++    public String userName() {
++        return buildUserName(this.firstName, this.lastName)
 +    }
-}
-
++
++    private String buildUserName(String firstName, String lastName) {
++        return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
++    }
+ }
+ 
 -String getUserName(String firstName, String lastName) {
--    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
+-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
 -}
-
+-
 -assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
-
+-
 -void printCredentials(cred) {
 -    println("UserName is ${cred}")
 -}
-
-String[] firstNames = ["Ferra", "Dani", "Jordi", "Joan", "Martin"]
-String[] lastNames = ["Adria", "Garcia", "Cruz", "Roca", "Berasategi"]
-
--for (int i = 0; i < firstNames.size(); i++) {
++assert new User(firstName: "Jaime", lastName: "Salas").userName() == "jsalas" : "userName() isn't working"
+ 
+ String[] firstNames = ["Ferra", "Dani", "Jordi", "Joan", "Martin"]
+ String[] lastNames = ["Adria", "Garcia", "Cruz", "Roca", "Berasategi"]
+ 
+ for (int i = 0; i < firstNames.size(); i++) {
 -    printCredentials(
 -        getUserName(firstNames[i], lastNames[i])
--    );
--}
-+
-+for (int i = 0; i < firstNames.size(); i++) {
-+   User u = new User(firstName: firstNames[i], lastName: lastNames[i]);
-+   println("UserName is ${u.UserName()}")
-+}
+-    )
++    User u = new User(firstName: firstNames[i], lastName: lastNames[i])
++    println("UserName is ${u.userName()}")
+ }
 
 ```
 
-Let's check that is working. For last let's remove the two arrays and just create a unique array of users:
+### 3. Replace Parallel Arrays with a Single `User[]` Array
+
+Finally, eliminate the two parallel arrays and instantiate a single array of `User` objects:
 
 ```diff
-class User {
-    String lastName;
-    String firstName;
-
-    public String UserName() {
-        return getUserName(this.firstName, this.lastName);
-    }
-
-    private String getUserName(String firstName, String lastName) {
-        return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
-    }
-}
--
+ class User {
+     String firstName
+     String lastName
+ 
+     public String userName() {
+         return buildUserName(this.firstName, this.lastName)
+     }
+ 
+     private String buildUserName(String firstName, String lastName) {
+         return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
+     }
+ }
+ 
+ assert new User(firstName: "Jaime", lastName: "Salas").userName() == "jsalas" : "userName() isn't working"
+ 
 -String[] firstNames = ["Ferra", "Dani", "Jordi", "Joan", "Martin"]
 -String[] lastNames = ["Adria", "Garcia", "Cruz", "Roca", "Berasategi"]
-
 +User[] users = [
-+   new User(firstName: "Ferra", lastName: "Adria"),
++    new User(firstName: "Ferra", lastName: "Adria"),
 +    new User(firstName: "Dani", lastName: "Garcia"),
 +    new User(firstName: "Jordi", lastName: "Cruz"),
 +    new User(firstName: "Joan", lastName: "Roca"),
 +    new User(firstName: "Martin", lastName: "Berasategi"),
-+];
--
++]
+ 
 -for (int i = 0; i < firstNames.size(); i++) {
--   User u = new User(firstName: firstNames[i], lastName: lastNames[i]);
--   println("UserName is ${u.UserName()}")
--}
+-    User u = new User(firstName: firstNames[i], lastName: lastNames[i])
+-    println("UserName is ${u.userName()}")
 +for (int i = 0; i < users.size(); i++) {
-+   println("UserName is ${users[i].UserName()}")
-+}
++    println("UserName is ${users[i].userName()}")
+ }
+
 ```
+
+Run the refactored script:
+
+```bash
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 04_working_with_classes_and_objects.groovy
+UserName is fadria
+UserName is dgarcia
+UserName is jcruz
+UserName is jroca
+UserName is mberasategi
+
+```
+
+> **Jenkins Pipeline Tip:** When defining custom classes in a `Jenkinsfile` or Jenkins Shared Library, implement `Serializable` (`class User implements Serializable`) so Jenkins can persist object state across pipeline stages without throwing a `NotSerializableException`.

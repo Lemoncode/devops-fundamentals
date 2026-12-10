@@ -1,89 +1,115 @@
 # Control Structures
 
-To do anything meaningful in our script, we need control structures, ways for the code to make decisions based on the values they're in. The most essential control structure is `if else` block in groovy. It looks just like it does in Java or C sharp for that. Better simple.
+To do anything meaningful in our scripts, we need **control structures**, ways for the code to make decisions and repeat actions based on the values it holds.
+
+### Conditionals (`if / else`)
+
+The most essential control structure in Groovy is the `if / else` block, which looks just like Java or C#:
 
 ```groovy
 if (isProgrammer) {
     println "He's a programmer, alright"
+} else {
+    println "Not a programmer, though"
 }
-else {
-    println "Not a programmer, tho"
-}
+
 ```
 
-It's the same for a loop 
+### Standard `for` and `while` Loops
+
+Classic `for` and `while` loops also follow standard C-style syntax:
 
 ```groovy
 for (int i = 0; i < courseCount; i++) {
     println "Chris made course " + (i + 1) + "!!!"
 }
+
 ```
 
-And pretty much the same for a while loop. 
-
 ```groovy
-int i = 0;
+int i = 0
 
 while (i < courseCount) {
     println "Chris made course " + (i + 1) + "!!!"
     i++
 }
+
 ```
 
-There is one loop that, while very similar to the Java Syntax, is different than C sharp before each or for in loop in the foreign loop, we define init aerator value in the array to iterate and separate them with a colon like so.  
+### `for-each` / `for-in` Loops
+
+One loop that looks similar to Java—but differs from C#'s `foreach`—is Groovy's `for-each` (or `for-in`) loop. You declare an iterator variable and the array or collection to iterate over, separated by either a colon (`:`) or the `in` keyword:
 
 ```groovy
 String[] singers = ["Bob", "George", "Jeff", "Roy", "Tom"]
 
-for(String singer: singers) {
+for (String singer : singers) {
     println singer
 }
+
+// Idiomatic Groovy alternative using 'in'
+for (singer in singers) {
+    println singer
+}
+
 ```
 
-We can shorthand this loop with the each method here were defining our iterator value as X in just printing it out. 
+### Idiomatic Iteration with `.each`
+
+In Groovy, you can replace boilerplate loops with the `.each` method, which passes each element into a **closure** (or a Java-style lambda in Groovy 3.0+):
 
 ```groovy
+// Closure with an explicit parameter
+singers.each { x -> println x }
+
+// Java-style lambda syntax (Groovy 3.0+ only)
 singers.each(x -> println(x))
+
 ```
 
-We can drill it down even further by using the keyword like so. 
+When a closure takes only a single parameter, you can omit the parameter declaration and use Groovy's implicit `it` variable inside curly braces `{}`:
 
 ```groovy
-singers.each(println(it))
+singers.each { println it }
+
 ```
 
-# Demo: Control Structures
+> **Jenkins Pipeline Tip:** Stick to Groovy closure syntax (`singers.each { x -> println x }` or `singers.each { println it }`) rather than Java arrow lambdas (`x -> ...`). Jenkins Pipeline's CPS engine runs on a Groovy 2.4-compatible parser and will reject `->` lambdas. Also note that in Jenkins Pipelines, standard `for (singer in singers)` loops are safer than `.each` when calling pipeline steps like `sh` or `echo`.
 
-Create the following file [02_control_structures.groovy](playground/02_control_structures.groovy)
+---
+
+## Demo: Control Structures
+
+Create `playground/02_control_structures.groovy`:
 
 ```groovy
-int courseCount = 14;
-Boolean isProgrammer = true;
+int courseCount = 14
+Boolean isProgrammer = true
 String[] singers = ["Bob", "George", "Jeff", "Roy", "Tom"]
 
 if (isProgrammer) {
     println "He's a programmer"
-}
-else {
-    println "not a programmer"
+} else {
+    println "Not a programmer"
 }
 
 for (int i = 0; i < courseCount; i++) {
     println "Chris made course " + (i + 1) + "!!!"
 }
 
-for (String singer: singers) {
+for (String singer : singers) {
     println singer
 }
 
-singers.each(x -> println(x))
-singers.each{println(it)}
+singers.each { x -> println x }
+singers.each { println it }
+
 ```
 
-And run it with
+Execute the script with Docker:
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 02_control_structures.groovy 
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 02_control_structures.groovy
 He's a programmer
 Chris made course 1!!!
 Chris made course 2!!!
@@ -109,4 +135,5 @@ George
 Jeff
 Roy
 Tom
+
 ```

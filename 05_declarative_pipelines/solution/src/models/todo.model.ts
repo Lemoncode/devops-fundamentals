@@ -13,7 +13,7 @@ export const mapTodoEntity = (todo: TodoEntity): TodoModel => {
     dueDate: todo.due_date,
   };
   const { due_date, ...todoModel } = t;
-  return todoModel;
+  return todoModel as unknown as TodoModel;
 };
 
 export const mapTodoEntityCollection = (todos: TodoEntity[]): TodoModel[] =>

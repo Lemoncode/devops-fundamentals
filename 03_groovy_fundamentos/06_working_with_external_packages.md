@@ -31,6 +31,48 @@ You almost always end up needing a bunch of these. You saw early how the very se
 
 # Demo: Working with External Packages
 
+Lets start by creating a sample file that, later we will read it from our Groovy script, create `/home/groovy/scripts/chef.json`
+
+```json
+[
+  {
+    "name": "Ferran Adrià",
+    "restaurants": [
+      { "name": "elBulli" },
+      { "name": "Tickets" }
+    ]
+  },
+  {
+    "name": "Joan Roca",
+    "restaurants": [
+      { "name": "El Celler de Can Roca" },
+      { "name": "Normal" }
+    ]
+  },
+  {
+    "name": "Dabiz Muñoz",
+    "restaurants": [
+      { "name": "DiverXO" },
+      { "name": "StreetXO" },
+      { "name": "RavioXO" }
+    ]
+  },
+  {
+    "name": "Martín Berasategui",
+    "restaurants": [
+      { "name": "Restaurante Martín Berasategui" },
+      { "name": "Lasarte" }
+    ]
+  },
+  {
+    "name": "Elena Arzak",
+    "restaurants": [
+      { "name": "Arzak" }
+    ]
+  }
+]
+```
+
 Create the following file [06_working_with_external_packages.groovy](playground/06_working_with_external_packages.groovy)
 
 ```groovy

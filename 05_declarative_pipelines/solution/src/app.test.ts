@@ -5,7 +5,7 @@ import { TodoEntity } from './dals/todos/todo.entity';
 import { TodoModel } from './models/todo.model';
 
 let server: Server;
-let request: supertest.SuperTest<any>;
+let request: supertest.Agent;
 
 beforeEach(async () => {
   server = await app.listen(process.env.PORT);

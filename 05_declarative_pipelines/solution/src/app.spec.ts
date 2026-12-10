@@ -25,19 +25,20 @@ const todos = [
 }));
 
 let server: Server;
-let request: supertest.SuperTest<any>;
+let request: supertest.Agent;
 
 describe('/api', () => {
+  beforeEach(async () => {
+    server = await app.listen(process.env.PORT);
+    request = agent(server);
+  });
+
   afterEach(() => {
     server.close();
   });
 
   describe('GET verb', () => {
     it('should return todos', async () => {
-      // Arrange
-      server = await app.listen(process.env.PORT);
-      request = agent(server);
-
       // Act
       const response = await request.get('/api/');
       const todos = response.body;
@@ -49,10 +50,6 @@ describe('/api', () => {
 
   describe('GET verb with id parameter', () => {
     it('should return single todo', async () => {
-      // Arrange
-      server = await app.listen(process.env.PORT);
-      request = agent(server);
-
       // Act
       const response = await request.get('/api/1/');
       const todo = response.body;
@@ -65,7 +62,7 @@ describe('/api', () => {
 
   describe('POST verb creates a new todo', () => {
     it('should create a new todo', async () => {
-        // Arrange
+      // Arrange
       const todo: TodoModel = {
         id: 0,
         title: 'New Todo',

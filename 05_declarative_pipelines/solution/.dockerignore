@@ -20,7 +20,6 @@ app/
 data/
 migrations/
 knexfile.js
-create_todos_db.sql
 Dockerfile.todos_db
 Dockerfile
 

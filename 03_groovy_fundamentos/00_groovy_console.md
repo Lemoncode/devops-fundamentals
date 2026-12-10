@@ -1,49 +1,68 @@
 # The Groovy Console
 
-The very first thing we need to work with any kind of development is something that validates and verifies that our code is behaving like we wanted. Otherwise our code is just literature. 
+The very first thing we need for any kind of development is a fast feedback loop that validates and verifies that our code behaves as expected. Otherwise, our code is just literature.
 
-Our ultimate target for all of this is going to be Jenkins itself. And short of that, Jenkins has an internal, groovy console for validating scripts. But it's useful for us to have something even more lightweight than that. 
+Our ultimate target is **Jenkins**. While Jenkins includes a built-in Script Console (`Manage Jenkins -> Script Console`) for validating scripts, having a lightweight local environment—a sandbox where we can experiment without touching a Jenkins controller—makes learning and testing much faster.
 
-A groovy console entirely separate from Jenkins and from build engineering and everything a nice kiddie pool that we can get our feet with with in Groovy. The organization, which maintains groovy Apache, has just such a tool available for us at this [link](http://groovy-lang.org/download.html). This console is a job application, specifically a swing application, which is a groovy toolkit for Java. Let's take a look.
+Apache Groovy provides a desktop GUI tool called the **Groovy Console** (built on Java Swing), which you can install locally from the [official Groovy download page](https://groovy-lang.org/download.html).
 
-* Something to validate and verify our code
-* Jenkins is the ultimate target
-* A place to experiment
+- Validate and verify Groovy code quickly
+- Prepare scripts for Jenkins automation
+- Experiment safely in an isolated sandbox
 
-Alternative to local instalation we can use a [Docker container](https://hub.docker.com/_/groovy?tab=description)
+> **Jenkins Version Note:** Modern Jenkins controllers run on Java 17 or 21, while Jenkins Pipeline's CPS engine still executes a Groovy 2.4-compatible subset. For general Groovy learning, **Groovy 4.0 (LTS)** on JDK 21 is recommended.
+
+---
+
+## Running Groovy via Docker
+
+As an alternative to a local installation, you can use the [official Groovy Docker image](https://hub.docker.com/_/groovy):
 
 ```bash
-docker run -it --rm groovy
+# Start an interactive Groovy shell (groovysh)
+docker run -it --rm groovy:4.0-jdk21
 
-# Running a Groovy script
-docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy groovy <script> <script-args>
+# Run a local Groovy script inside the container
+docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy <script.groovy> [script-args]
+
+# Start an interactive console and bound local folder
+docker run -it --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 sh
 ```
 
 > Reference: https://groovy-lang.gitlab.io/101-scripts/docker/basico-en.html
 
-Create `BasicDocker.groovy`
+### 1. Create a Test Script
+
+Create a file named `BasicDocker.groovy` in your working directory:
 
 ```groovy
 println "------------------------------------------------------------------"
 println "Hello"
-System.getenv().each{
+System.getenv().each {
     println it
 }
 println "------------------------------------------------------------------"
+
 ```
 
-Now from root folder where we created the file we can run 
+### 2. Execute the Script
+
+From the directory containing `BasicDocker.groovy`, run:
 
 ```bash
-docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy BasicDocker.groovy -a 
+docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy BasicDocker.groovy
+
 ```
 
-* The `-a` flag is to dump the system variables
-* The `-w` working directory inside the container
+* `-v "$PWD":/home/groovy/scripts`: Mounts your current host directory into the container (quoted to handle spaces in folder paths).
+* `-w /home/groovy/scripts`: Sets the working directory inside the container.
+* `groovy:4.0-jdk21`: Pins Groovy 4.0 on JDK 21 for reproducible runs (you can also use `groovy:5.0-jdk21` to test Groovy 5 features).
 
-# Demo: The Groovy Console
+---
 
-* Create `playground/00_groovy_console.groovy`
+## Demo: Assertions and Debugging
+
+Create `playground/00_groovy_console.groovy`:
 
 ```groovy
 def x = 5
@@ -52,43 +71,58 @@ x += 5
 
 println x
 assert x == 10
+
 ```
 
-And then we can run it, as follows:
+Navigate into `playground` and run it:
 
 ```bash
-docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 00_groovy_console.groovy
-10
+docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 00_groovy_console.groovy
+
 ```
 
-If we change the value of `x`
+**Output:**
+
+```text
+10
+
+```
+
+### Testing Failing Assertions
+
+Update the assertion so that it fails:
 
 ```diff
-def x = 5
-
-x += 5
-
-println x
+ def x = 5
+ 
+ x += 5
+ 
+ println x
 -assert x == 10
 +assert x == 11
+
 ```
 
-We can insert a message if the assertion doesn't pass
+You can also attach a custom failure message using a colon (`:`):
 
 ```diff
-def x = 5
-
-x += 5
-
-println x
+ def x = 5
+ 
+ x += 5
+ 
+ println x
 -assert x == 11
-+assert x == 11: "Value was not eleven"
++assert x == 11 : "Value was not eleven"
+
 ```
 
+Running the script again produces Groovy's detailed **Power Assertion** output, showing the exact values of every sub-expression:
+
 ```bash
-Jaimes-MacBook-Pro:playground jaimesalaszancada$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 00_groovy_console.groovy
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 00_groovy_console.groovy
 10
 Caught: java.lang.AssertionError: Value was not eleven. Expression: (x == 11). Values: x = 10
 java.lang.AssertionError: Value was not eleven. Expression: (x == 11). Values: x = 10
-        at 00_groovy_console.run(00_groovy_console.groovy:7)
+	at 00_groovy_console.run(00_groovy_console.groovy:6)
+
 ```

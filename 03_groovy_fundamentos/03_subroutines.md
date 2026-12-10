@@ -1,111 +1,128 @@
 # Subroutines
 
-You won't get very far with any scripting task before you'll want to compartmentalize your code into subroutines. Whether this is for reuse or simply for drawing a box around a piece of code to make it more comprehensible, in groovy and really in all of computer science, there are two types of subroutines. Functions and methods. 
+You won't get very far with any scripting task before wanting to organize your code into **subroutines**—named blocks of logic you can reuse and reason about cleanly.
 
-Functions return a value. Methods do not. Some languages make a strong delineation between them, but groovy, like Java and C Sharp, simply defines a method as a function with avoid return type. 
+In day-to-day scripting, it helps to think of subroutines in two categories based on what they do:
+- **Value-returning functions:** Compute and return a result (with an explicit return type like `String`, or `def`).
+- **Void methods (procedures):** Perform an action or side effect—such as printing to the console—without returning a value, declared using the `void` keyword (just like in Java and C#).
 
-Let's say that in our builds, we're going to need to generate some credentials sets generated from the user's names. We want to create a simple user name using the first letter of the first name plus the entirety of the last name, will sidestep the problem of uniqueness for the names, for now. that's our first function, one with a return value. 
+> **Under the Hood:** Because Groovy compiles scripts into a class extending `groovy.lang.Script`, every subroutine you define in a script is technically a method on that script class.
 
-Our second function will be a super simple function to output the credential to the console are void. Function will be super simple, but it might be useful as a first step towards a more sophisticated output that we be creating on down the line.
+Suppose in our CI/CD builds we need to generate user credentials from people's names:
+1. A **value-returning subroutine** (`getUserName`) that takes a first and last name and returns a username (`first initial + last name` in lowercase, skipping duplicate-name handling for now).
+2. A **`void` subroutine** (`printCredentials`) that formats and outputs the generated username to the console.
 
-* Functions
-* Methods
-* Groovy, Java and C#: void return type
-* A function to create credentials from a name
+---
 
-# Demo: Soubroutines
+## Demo: Subroutines
 
-Create a new file [03_groovy_soubroutines](playground/03_soubroutines.groovy)
-
-Let's start by a simple assertion 
+Create `playground/03_subroutines.groovy` and start with a test assertion before implementing the function:
 
 ```groovy
 assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
+
 ```
 
-```groovy
-/*diff*/
-String getUserName(String firstName, String lastName) {
-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
-}
-/*diff*/
-
-assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
-```
-
-We can run it with `docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 03_subroutines.groovy`, this returns __null__ indicating that the result is ok.
-
-Print the return value to the console to make it a little bit cleaner
+Now implement `getUserName` above the assertion:
 
 ```diff
-String getUserName(String firstName, String lastName) {
-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
-}
++String getUserName(String firstName, String lastName) {
++    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
++}
++
+ assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
 
-assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
-
-+println(getUserName("Jaime", "Salas"))
 ```
 
-Now let's create a method that prints the credentials
+> **Groovy Idiom Note:** In Groovy, the `return` keyword on the final line of a method is optional, and you can also access the first character with `firstName[0]`. Explicit `return` and `.substring(0, 1)` are great for readability—especially for developers coming from Java.
 
-```groovy
-String getUserName(String firstName, String lastName) {
-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
-}
-
-assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
-
-println(getUserName("Jaime", "Salas"))
-
-/*diff*/
-void printCredentials(cred) {
-    println("UserName is ${cred}")
-}
-
-printCredentials(getUserName("Jaime", "Salas"))
-/**/
-```
-
-After run it, we get
+Run the script using Docker:
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 03_soubroutines.groovy 
-jsalas
-UserName is jsalas
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 03_subroutines.groovy
+
 ```
 
-Let's modify this to work with arrays of names and lastnames
+When the assertion passes, the CLI outputs nothing and exits cleanly with status `0` (if you run the same code in the GUI **Groovy Console**, its output pane will display `Result: null`).
+
+### Printing the Return Value
+
+Let's print the returned username to verify the output visually:
 
 ```diff
-String getUserName(String firstName, String lastName) {
-    return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase();
-}
+ String getUserName(String firstName, String lastName) {
+     return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
+ }
+ 
+ assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
++
++println(getUserName("Jaime", "Salas"))
 
-assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
+```
 
+### Adding a `void` Subroutine
+
+Next, add `printCredentials` using the `void` return type and Groovy string interpolation (`${cred}`):
+
+```diff
+ String getUserName(String firstName, String lastName) {
+     return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
+ }
+ 
+ assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
+ 
+ println(getUserName("Jaime", "Salas"))
++
++void printCredentials(cred) {
++    println("UserName is ${cred}")
++}
++
++printCredentials(getUserName("Jaime", "Salas"))
+
+```
+
+Run the script:
+
+```bash
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 03_subroutines.groovy
+jsalas
+UserName is jsalas
+
+```
+
+### Processing Arrays of Names
+
+Finally, update the script to iterate through parallel arrays of first and last names:
+
+```diff
+ String getUserName(String firstName, String lastName) {
+     return firstName.substring(0, 1).toLowerCase() + lastName.toLowerCase()
+ }
+ 
+ assert getUserName("Jaime", "Salas") == "jsalas" : "getUserName isn't working"
+ 
 -println(getUserName("Jaime", "Salas"))
-
-void printCredentials(cred) {
-    println("UserName is ${cred}")
-}
-
+-
+ void printCredentials(cred) {
+     println("UserName is ${cred}")
+ }
+ 
 -printCredentials(getUserName("Jaime", "Salas"))
-
 +String[] firstNames = ["Ferra", "Dani", "Jordi", "Joan", "Martin"]
 +String[] lastNames = ["Adriá", "García", "Cruz", "Roca", "Berasategi"]
 +
 +for (int i = 0; i < firstNames.size(); i++) {
-+   printCredentials(
-+       getUserName(firstNames[i], lastNames[i])
-+   );
++    printCredentials(
++        getUserName(firstNames[i], lastNames[i])
++    )
 +}
+
 ```
 
-After run it, we get
+Execute the final version:
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 03_soubroutines.groovy 
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 03_subroutines.groovy
 UserName is fadriá
 UserName is dgarcía
 UserName is jcruz

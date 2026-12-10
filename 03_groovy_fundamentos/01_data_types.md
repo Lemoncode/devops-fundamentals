@@ -1,24 +1,27 @@
 # Data Types
 
-Obviously, in our script, we're dealing with a Number X equals five. Then we perform arithmetic on it, so we're dealing with numbers and math. Here, **Groovy** is an optionally typed language, which means that we can either work with the defines Java primitives, or we can let the groovy run time guess the type from the context, which it does pretty well. As third option, you can eliminate the type or death keyword entirely and simply declare the variable with no key word at all. 
+In our previous script, we worked with a number (`x = 5`) and performed arithmetic on it. **Groovy** is an **optionally typed** language, which gives you three ways to declare variables:
 
-* x is clearly a number
-* An optionally typed language
-* No type definition at all
+1. **Explicit typing:** Declare a specific Java/Groovy type (e.g., `int x = 5`).
+2. **Type inference with `def`:** Let the Groovy runtime infer the type dynamically from the assigned value (e.g., `def x = 5`).
+3. **Undeclared (Binding) variables:** Omit both the type and `def` (e.g., `x = 5`).
 
+> **Best Practice Warning:** In Groovy scripts, omitting `def` or an explicit type (`x = 5`) places the variable into the global script `Binding` rather than local scope. Always prefer an explicit type or `def`—especially when writing Jenkins pipelines.
 
-When I need to work with the new scripting language, I want to know how to work with four essential data types. First strings, intagers, floats, and by that I mean numbers with decimal points and booleans . That's about 90% of my work with scripts historically, so that's what we'll focus on, here are our key words:
+When learning a scripting language, four core data types cover roughly 90% of day-to-day scripting needs: **Strings**, **Integers**, **Floating-point/Decimal numbers**, and **Booleans**.
 
 | Data Type | Groovy Keyword | Sample Data   |
 |:---------:|:--------------:|---------------|
-|  Strings  |     String     | "Jaime Salas" |
-|  Integers |       int      |   0, 1, 2, 3  |
-|   Floats  |      float     |    0.5, 3.8   |
-|  Boolean  |     Boolean    |  true, false  |
+|  Strings  |     `String`   | `"Jaime Salas"` |
+|  Integers |     `int`      | `0, 1, 2, 3`  |
+|  Floats   |     `float`    | `0.5, 3.8`    |
+|  Boolean  |     `boolean` / `Boolean` | `true, false` |
 
-# Demo: Data Types
+---
 
-Create the following file [01_groovy_data_types.groovy](playground/01_groovy_data_types.groovy)
+## Demo: Data Types
+
+Create `playground/01_groovy_data_types.groovy`:
 
 ```groovy
 String name = "Joe Doe"
@@ -29,80 +32,99 @@ Boolean isProgrammer = true
 println name + " has created " + courseCount + " courses." // [1]
 println name + " is a programmer? " + isProgrammer // [1]
 println name + " wishes his salary was " + salary // [1]
+
 ```
 
-1. Groovy converts the booleans and float into strings
+1. During string concatenation (`+`), Groovy automatically invokes `.toString()` on numbers and booleans.
 
-And we can execute as follows
+Execute the script with Docker:
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 01_groovy_data_types.groovy 
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 01_groovy_data_types.groovy
 Joe Doe has created 14 courses.
 Joe Doe is a programmer? true
 Joe Doe wishes his salary was 1000000.0
+
 ```
 
-Let's add a little difference
+### Calling Methods on Primitives and Wrappers
+
+Because everything in Groovy behaves like an object, we can chain methods directly—for example, capitalizing the boolean output:
 
 ```diff
-String name = "Joe Doe"
-int courseCount = 14
-float salary = 999999.99
-Boolean isProgrammer = true
-
-println name + " has created " + courseCount + " courses."
+ String name = "Joe Doe"
+ int courseCount = 14
+ float salary = 999999.99
+ Boolean isProgrammer = true
+ 
+ println name + " has created " + courseCount + " courses."
 -println name + " is a programmer? " + isProgrammer
 +println name + " is a programmer? " + isProgrammer.toString().capitalize()
-println name + " wishes his salary was " + salary
+ println name + " wishes his salary was " + salary
+
 ```
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 01_groovy_data_types.groovy 
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 01_groovy_data_types.groovy
 Joe Doe has created 14 courses.
 Joe Doe is a programmer? True
 Joe Doe wishes his salary was 1000000.0
+
 ```
 
-Notice that we have a problem on how Groovy converts the float into string, we can get fine grane control by using the built in format method for the string prototype
+### Precision Loss: `float` vs. `BigDecimal`
+
+Notice that `999999.99` printed as `1000000.0`. Even if we format the output using `String.format()` (a static method on Java's `String` class), the extra penny remains:
 
 ```diff
-String name = "Joe Doe"
-int courseCount = 14
-float salary = 999999.99
-Boolean isProgrammer = true
-
-println name + " has created " + courseCount + " courses."
-println name + " is a programmer? " + isProgrammer.toString().capitalize()
+ String name = "Joe Doe"
+ int courseCount = 14
+ float salary = 999999.99
+ Boolean isProgrammer = true
+ 
+ println name + " has created " + courseCount + " courses."
+ println name + " is a programmer? " + isProgrammer.toString().capitalize()
 -println name + " wishes his salary was " + salary
 +println name + " wishes his salary was \$" + String.format("%.2f", salary)
+
 ```
 
 ```bash
-$ docker run --rm -v $(pwd):/home/groovy/scripts -w /home/groovy/scripts groovy:latest groovy 01_groovy_data_types.groovy 
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 01_groovy_data_types.groovy
 Joe Doe has created 14 courses.
 Joe Doe is a programmer? True
 Joe Doe wishes his salary was $1000000.00
+
 ```
 
-Stills adding a penny to the salary, it's round up, to make our life more simple we can change the type:
+This happens because a 32-bit `float` only has ~7 significant digits of precision, so `999999.99` rounds to `1000000.0` in memory before printing. For exact decimal or currency values, use `BigDecimal` (which is also Groovy's default type when you declare a decimal with `def`):
 
 ```diff
-String name = "Joe Doe"
-int courseCount = 14
+ String name = "Joe Doe"
+ int courseCount = 14
 -float salary = 999999.99
 +BigDecimal salary = 999999.99
-Boolean isProgrammer = true
-
-println name + " has created " + courseCount + " courses."
-println name + " is a programmer? " + isProgrammer.toString().capitalize()
+ Boolean isProgrammer = true
+ 
+ println name + " has created " + courseCount + " courses."
+ println name + " is a programmer? " + isProgrammer.toString().capitalize()
 -println name + " wishes his salary was \$" + String.format("%.2f", salary)
 +println name + " wishes his salary was \$" + salary
+
 ```
 
-Just to point out that in Java we have line terminations `;`, Groovy works fine without them.
+```bash
+$ docker run --rm -v "$PWD":/home/groovy/scripts -w /home/groovy/scripts groovy:4.0-jdk21 groovy 01_groovy_data_types.groovy
+Joe Doe has created 14 courses.
+Joe Doe is a programmer? True
+Joe Doe wishes his salary was $999999.99
 
-### Data Types and Syntax
+```
 
-* Optional "def" or explicit data type
-* Loose typing? Meh
-* Okay when the return value is crystal clear
+> **Syntax Tip:** Unlike Java, Groovy does not require semicolons (`;`) at the end of statements—only use them if you put multiple statements on a single line.
+
+### Summary: Choosing Between `def` and Explicit Types
+
+* **Explicit types (`String`, `int`, `BigDecimal`)**: Best when precision matters or when documenting public methods and parameters.
+* **`def` (Dynamic typing)**: Ideal for short scripts or when the right-hand side already makes the return type obvious (e.g., `def name = "Joe Doe"`).
+* **Avoid untyped variables (`name = "Joe Doe"`)**: Keeps your scripts free of unintended global scope side effects.

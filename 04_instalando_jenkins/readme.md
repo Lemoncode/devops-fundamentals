@@ -1,18 +1,19 @@
-# Downloading and running Jenkins in Docker
+# Downloading and Running Jenkins in Docker
 
-The following steps follows these [Jenkins docs](https://www.jenkins.io/doc/book/installing/docker/)
+The following steps follow the official [Jenkins Docker installation docs](https://www.jenkins.io/doc/book/installing/docker/).
 
-## macOS/Linux
+## macOS / Linux
 
-### 1. Create a network for Jenkis
+### 1. Create a network for Jenkins
 
 ```bash
 docker network create jenkins
+
 ```
 
 ### 2. Run Docker in Docker
 
-In order to execute Docker commands inside Jenkins nodes, we need `docker:dind`
+To execute Docker commands inside Jenkins nodes, run a `docker:dind` container on the same network:
 
 ```bash
 docker run \
@@ -28,38 +29,44 @@ docker run \
   --publish 2376:2376 \
   docker:dind \
   --storage-driver overlay2
+
 ```
 
-### 3. Customise official Jenkins Docker image
+### 3. Customize the official Jenkins Docker image
+
+Create a file named `Dockerfile` that installs the Docker CLI and adds the recommended plugins (`docker-workflow` for Docker pipeline steps and `pipeline-graph-view`, the official modern replacement for the deprecated Blue Ocean UI):
 
 ```Dockerfile
-FROM jenkins/jenkins:2.426.3-jdk17
+FROM jenkins/jenkins:2.580.3-lts
 
-USER root 
+USER root
 
-RUN apt-get update && apt-get install -y lsb-release
-RUN curl -fsSLo /usr/share/keyrings/docker-archive-keyring.asc \
-    https://download.docker.com/linux/debian/gpg
-RUN echo "deb [arch=$(dpkg --print-architecture) \
-  signed-by=/usr/share/keyrings/docker-archive-keyring.asc] \
-  https://download.docker.com/linux/debian \
-  $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
-RUN apt-get update && apt-get install -y docker-ce-cli
+RUN install -m 0755 -d /etc/apt/keyrings \
+  && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
+  && chmod a+r /etc/apt/keyrings/docker.asc \
+  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends docker-ce-cli \
+  && rm -rf /var/lib/apt/lists/*
 
-USER jenkins 
+USER jenkins
 
-RUN jenkins-plugin-cli --plugins "blueocean docker-workflow"
+RUN jenkins-plugin-cli --plugins "pipeline-graph-view docker-workflow"
+
 ```
+
+Build the custom image:
 
 ```bash
-docker build -t jenkins-blueocean .
+docker build -t jenkins-custom .
+
 ```
 
-### Run Jenkins
+### 4. Run Jenkins
 
 ```bash
 docker run \
-  --name jenkins-blueocean \
+  --name jenkins-custom \
   --restart=on-failure \
   --detach \
   --network jenkins \
@@ -70,28 +77,24 @@ docker run \
   --publish 50000:50000 \
   --volume jenkins-data:/var/jenkins_home \
   --volume jenkins-docker-certs:/certs/client:ro \
-  jenkins-blueocean 
+  jenkins-custom
+
 ```
 
 ## Starting Jenkins
 
-To unlock Jenkins we have to paste a password, we can find the password inside the running container, run the following command `cat /var/jenkins_home/secrets/initialAdminPassword` to obtain the initial password
+To unlock Jenkins, retrieve the initial admin password stored inside the running container:
 
 ```bash
-docker container exec -it jenkins-blueocean bash
-```
-
-```bash
-ls
-```
+docker exec jenkins-custom cat /var/jenkins_home/secrets/initialAdminPassword
 
 ```
-bin  certs  dev  etc  home  lib  lib64  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
-```
 
-```bash
-cat /var/jenkins_home/secrets/initialAdminPassword 
+Example output:
+
+```text
 8b0ee7a1a0214fe0a3029b8232c56087
+
 ```
 
-Copy this password into the clipboard and redirect to `localhost:8080`, use it to log in into Jenkins.Now install the suggested plugins and wait until Jenkins finishes.
+Copy this password to your clipboard, open `http://localhost:8080` in your browser, and paste it to log in. Next, select **Install suggested plugins** and wait for the setup to complete.
