@@ -7,7 +7,7 @@ Development workflow for pipelines and shared libraries.
 Run Jenkins in [Docker](https://www.docker.com/products/docker-desktop):
 
 ```bash
-$ ./start_jenkins.sh <jenkins-image> <jenkins-volume-certs> <jenkins-volume-data>
+./start_jenkins.sh <jenkins-image> <jenkins-volume-certs> <jenkins-volume-data>
 ```
 
 ## 3.1 Jenkinsfile Linter

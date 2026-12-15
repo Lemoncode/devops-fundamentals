@@ -29,7 +29,7 @@ Push changes
 Run Jenkins in [Docker](https://www.docker.com/products/docker-desktop):
 
 ```bash
-$ ./start_jenkins.sh <jenkins-image> <jenkins-volume-certs> <jenkins-volume-data>
+./start_jenkins.sh <jenkins-image> <jenkins-volume-certs> <jenkins-volume-data>
 ```
 
 ## 2.1 Using a shared library

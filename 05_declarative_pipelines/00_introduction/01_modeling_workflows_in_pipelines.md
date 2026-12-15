@@ -238,7 +238,6 @@ parallel {
 
 With the _parallel_ we can run multiple stages on parallel.
 
-
 - Run and check
 - Parallel stages complete in any order
 - Then pause on input and then post

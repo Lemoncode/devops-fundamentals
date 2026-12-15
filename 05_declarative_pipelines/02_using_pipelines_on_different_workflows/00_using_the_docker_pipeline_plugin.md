@@ -7,7 +7,7 @@ Powering pipelines with Docker.
 Run Jenkins in [Docker](https://www.docker.com/products/docker-desktop):
 
 ```bash
-$ ./start_jenkins.sh <jenkins-image> <jenkins-volume-certs> <jenkins-volume-data>
+./start_jenkins.sh <jenkins-image> <jenkins-volume-certs> <jenkins-volume-data>
 ```
 
 Before start remove previous pipelines
@@ -26,7 +26,7 @@ Create `02/demo1/1.1/Jenkinsfile`
 pipeline {
     agent {
         docker {
-            image 'node:alpine3.12'
+            image 'node:24-alpine'
         }
     }
     stages {
@@ -75,13 +75,13 @@ Log into Jenkins at http://localhost:8080 with `lemoncode`/`lemoncode`.
 agent { 
     agent {
         docker {
-            image 'node:alpine3.12'
+            image 'node:24-alpine'
         }
     }
 }
 ```
 
-This is the part that is different now, we're specifying that the agent is a `docker container`, and the image `'node:alpine3.12'` that we want to use. So what happens when this build runs is that the Jenkins starts a container from this image.
+This is the part that is different now, we're specifying that the agent is a `docker container`, and the image `'node:24-alpine'` that we want to use. So what happens when this build runs is that the Jenkins starts a container from this image.
 
 All the shell commands are actually executed inside the container.
 
@@ -92,7 +92,7 @@ I can use `docker` as my build agent, and I don't need to have a machine with th
 * Create `02/Dockerfile`
 
 ```Dockerfile
-FROM node:alpine3.12 as builder
+FROM node:24-alpine as builder
 
 WORKDIR /build
 
@@ -102,7 +102,7 @@ RUN npm install
 
 RUN npm run build
 
-FROM node:alpine3.12 as application
+FROM node:24-alpine as application
 
 WORKDIR /opt/app
 
@@ -207,7 +207,7 @@ The reason this is failing is because Jenkins is trying to run that container as
 * Create `Dockerfile.node`
 
 ```Dockerfile
-FROM node:alpine3.12 as builder
+FROM node:24-alpine as builder
 
 ENV LEMONCODE_VAR=lemon
 ```
